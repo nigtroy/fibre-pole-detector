@@ -1,0 +1,22 @@
+[project]
+name = "streetview-fibre-pole-detector"
+version = "0.1.0"
+description = "Detect fibre/utility poles in Google Street View images"
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "folium>=0.20",
+    "geopandas>=1.1",
+    "numpy>=2",
+    "onnxruntime>=1.23",
+    "opencv-python-headless>=4.12",
+    "osmnx>=2.0",
+    "pillow>=11",
+    "requests>=2.32",
+    "shapely>=2.1",
+    "streamlit>=1.50",
+    "streamlit-folium>=0.25",
+]
+
+[tool.uv]
+package = false
