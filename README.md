@@ -2,7 +2,9 @@
 #### EXPLORE Data Science Academy Internship Project - TEAM 14
 ## 1) Overview
 
-![Streetview of Utility poles(fibre poles)](/resources/imgs/utility_pole.png)
+<img src="resources/samples/wooden-pole-clouds.jpg" alt="Wooden utility pole above trees against a blue sky" width="320">
+
+Photo by [Tyler Hardie](https://unsplash.com/photos/wooden-utility-pole-against-a-blue-sky-with-clouds-UeB5GlpLrck) on Unsplash. See [CREDITS.md](CREDITS.md) for all sample photos.
 
 This repository forms the code base that team 14 of EDSA of all the work we did to successfully complete our project on building a Streetview fibre pole detection algorithm.The model was further incorporated into a [Streamlit](https://www.streamlit.io/) web application framework. 
 
@@ -31,6 +33,7 @@ Below is a high-level description of the main contents within this repo:
 | `streamlit_app/pages/`                | Extra app pages, such as the results map.                         |
 | `streamlit_app/models/`               | Directory for storring all onnx models .                          |
 | `resources/imgs/  `                   | Folder to store images for readme.                                |
+| `resources/samples/`                  | Sample images shown on the Image page.                            |
 
 
 ## 2) Usage Instructions

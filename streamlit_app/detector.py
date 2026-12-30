@@ -45,7 +45,13 @@ def detect(image: Image.Image, min_score: float) -> list[tuple[list[float], floa
 def draw_detections(image: Image.Image, detections) -> Image.Image:
     output = image.convert("RGB")
     draw = ImageDraw.Draw(output)
+    text_size = max(12, output.width // 35)
     for (xmin, ymin, xmax, ymax), score in detections:
-        draw.rectangle([xmin, ymin, xmax, ymax], outline="green", width=2)
-        draw.text((xmin, max(0, ymin - 12)), f"fibre_pole {score:.0%}", fill="green")
+        draw.rectangle([xmin, ymin, xmax, ymax], outline="green", width=max(2, output.width // 250))
+        draw.text(
+            (xmin, max(0, ymin - text_size * 1.3)),
+            f"fibre_pole {score:.0%}",
+            fill="green",
+            font_size=text_size,
+        )
     return output
