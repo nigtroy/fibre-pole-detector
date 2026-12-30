@@ -12,8 +12,8 @@ from map_builder import drawing_map, geocode_location
 from streetview import StreetViewError, fetch_images
 
 AREA_HEADINGS = [90, 270]
-IMAGE_DIR = Path(__file__).parent.parent / "resources"
-SAMPLE_COLUMNS = 8
+SAMPLE_DIR = Path(__file__).parent.parent / "resources" / "samples"
+SAMPLE_COLUMNS = 7
 
 
 def get_api_key() -> str:
@@ -48,13 +48,6 @@ def show_prediction(image: Image.Image, confidence: float):
         st.info("No fibre poles found. Try lowering the minimum confidence in the sidebar.")
 
 
-def sample_paths() -> list[Path]:
-    samples = (IMAGE_DIR / "samples").glob("*")
-    return [IMAGE_DIR / "imgs" / "utility_pole.png"] + sorted(
-        path for path in samples if path.suffix.lower() in (".jpg", ".jpeg", ".png")
-    )
-
-
 @st.cache_data(show_spinner=False)
 def thumbnail(path: Path) -> Image.Image:
     return ImageOps.fit(Image.open(path).convert("RGB"), (300, 200))
@@ -65,14 +58,17 @@ def select_sample(path: Path | None):
 
 
 def sample_gallery():
+    """Show the photos listed in credits.json, so that none appears without its credit."""
     st.subheader("Try a sample")
-    paths = sample_paths()
-    for start in range(0, len(paths), SAMPLE_COLUMNS):
+    samples = json.loads((SAMPLE_DIR / "credits.json").read_text(encoding="utf-8"))
+    for start in range(0, len(samples), SAMPLE_COLUMNS):
         columns = st.columns(SAMPLE_COLUMNS)
-        for i, path in enumerate(paths[start : start + SAMPLE_COLUMNS], start):
+        for i, sample in enumerate(samples[start : start + SAMPLE_COLUMNS], start):
+            path = SAMPLE_DIR / sample["file"]
             with columns[i - start]:
-                st.image(thumbnail(path))
+                st.image(thumbnail(path), alt=sample["description"])
                 st.button(f"Sample {i + 1}", key=path.name, on_click=select_sample, args=(path,))
+                st.caption(f"Photo: [{sample['photographer']}]({sample['source']})")
 
 
 def image_page():
