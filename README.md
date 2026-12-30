@@ -31,6 +31,7 @@ Below is a high-level description of the main contents within this repo:
 | `streamlit_app/pages/`                | Extra app pages, such as the results map.                         |
 | `streamlit_app/models/`               | Directory for storring all onnx models .                          |
 | `resources/imgs/  `                   | Folder to store images for readme.                                |
+| `resources/samples/`                  | Sample images shown on the Image page.                            |
 
 
 ## 2) Usage Instructions

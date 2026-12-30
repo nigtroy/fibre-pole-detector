@@ -1,7 +1,8 @@
 import json
+from pathlib import Path
 
 import streamlit as st
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 from streamlit_folium import st_folium
 
 from about import show_about
@@ -11,6 +12,8 @@ from map_builder import drawing_map, geocode_location
 from streetview import StreetViewError, fetch_images
 
 AREA_HEADINGS = [90, 270]
+IMAGE_DIR = Path(__file__).parent.parent / "resources"
+SAMPLE_COLUMNS = 8
 
 
 def get_api_key() -> str:
@@ -18,36 +21,82 @@ def get_api_key() -> str:
     try:
         return st.secrets["GOOGLE_MAPS_API_KEY"]
     except (KeyError, FileNotFoundError):
-        return st.sidebar.text_input("Google Street View API key", type="password")
+        api_key = st.sidebar.text_input("Google Street View API key", type="password")
+    if not api_key:
+        st.info(
+            "This page needs your own Google Street View Static API key, from a Google Cloud "
+            "project with billing enabled. Enter it in the sidebar. The Image page works without one."
+        )
+    return api_key
 
 
-def confidence_slider(default: int) -> float:
-    return st.sidebar.slider("Select minimum confidence", 50, 100, default) / 100
+def confidence_slider(default: int, lowest: int = 50) -> float:
+    return st.sidebar.slider("Select minimum confidence", lowest, 100, default) / 100
 
 
 def show_prediction(image: Image.Image, confidence: float):
     original, predicted = st.columns(2)
-    original.image(image, caption="Actual image", width=600)
+    original.image(image, caption="Actual image", width="stretch")
     with st.spinner("Detecting fibre poles..."):
         detections = detect(image, confidence)
     predicted.image(
         draw_detections(image, detections),
         caption=f"{len(detections)} fibre pole(s) detected",
-        width=600,
+        width="stretch",
+    )
+    if not detections:
+        st.info("No fibre poles found. Try lowering the minimum confidence in the sidebar.")
+
+
+def sample_paths() -> list[Path]:
+    samples = (IMAGE_DIR / "samples").glob("*")
+    return [IMAGE_DIR / "imgs" / "utility_pole.png"] + sorted(
+        path for path in samples if path.suffix.lower() in (".jpg", ".jpeg", ".png")
     )
 
 
+@st.cache_data(show_spinner=False)
+def thumbnail(path: Path) -> Image.Image:
+    return ImageOps.fit(Image.open(path).convert("RGB"), (300, 200))
+
+
+def select_sample(path: Path | None):
+    st.session_state["sample"] = path
+
+
+def sample_gallery():
+    st.subheader("Try a sample")
+    paths = sample_paths()
+    for start in range(0, len(paths), SAMPLE_COLUMNS):
+        columns = st.columns(SAMPLE_COLUMNS)
+        for i, path in enumerate(paths[start : start + SAMPLE_COLUMNS], start):
+            with columns[i - start]:
+                st.image(thumbnail(path))
+                st.button(f"Sample {i + 1}", key=path.name, on_click=select_sample, args=(path,))
+
+
 def image_page():
-    st.write("Upload an image, ideally at least 612 x 612, to check it for fibre poles.")
-    uploaded = st.sidebar.file_uploader("Upload image", type=["png", "jpg", "jpeg"])
-    confidence = confidence_slider(80)
-    if uploaded and st.button("Run Prediction"):
-        try:
-            image = Image.open(uploaded).convert("RGB")
-        except (UnidentifiedImageError, OSError):
-            st.error("This image could not be read.")
-            return
-        show_prediction(image, confidence)
+    st.write(
+        "Pick a sample or upload your own image, ideally at least 612 x 612, "
+        "to check it for fibre poles."
+    )
+    # Whichever was chosen last, a sample or an upload, is the one shown.
+    uploaded = st.sidebar.file_uploader(
+        "Upload image", type=["png", "jpg", "jpeg"], on_change=select_sample, args=(None,)
+    )
+    confidence = confidence_slider(50, lowest=20)
+    sample_gallery()
+    source = st.session_state.get("sample") or uploaded
+    if not source:
+        return
+    try:
+        # Phones store photos unrotated, with the rotation in the metadata.
+        image = ImageOps.exif_transpose(Image.open(source)).convert("RGB")
+    except (UnidentifiedImageError, OSError):
+        st.error("This image could not be read.")
+        return
+    st.subheader("Result")
+    show_prediction(image, confidence)
 
 
 def location_page():
@@ -108,8 +157,6 @@ def area_detection(get_polygon, result_key: str, ready: bool = True):
             st.error(str(error))
         except Exception as error:  # OpenStreetMap lookups can fail in many ways
             st.error(f"Could not sample this area ({type(error).__name__}).")
-    if not api_key:
-        st.info("Enter a Google Street View API key in the sidebar to run detection.")
 
     result = st.session_state.get(result_key)
     if not result:
